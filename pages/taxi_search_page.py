@@ -1,11 +1,11 @@
 import re
 
 from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import WebDriverWait
-from selenium.webdriver.support import expected_conditions as EC
+
+from pages.base_page import BasePage
 
 
-class TaxiSearchPage:
+class TaxiSearchPage(BasePage):
     ORDER_WINDOW = (
         By.CSS_SELECTOR,
         ".order.shown"
@@ -83,43 +83,39 @@ class TaxiSearchPage:
         ".order-details.shown"
     )
 
-    def __init__(self, driver):
-        self.driver = driver
-        self.wait = WebDriverWait(driver, 10)
+    ORDER_DETAIL_VALUE_TEMPLATE = (
+        By.XPATH,
+        '//div[contains(@class, "order-details-row")]'
+        '[.//div[contains(@class, "o-d-sh") '
+        'and normalize-space()="{label}"]]'
+        '//div[contains(@class, "o-d-h")]'
+    )
+
+    ORDER_PRICE = (
+        By.XPATH,
+        '//div[contains(@class, "order-details-row")]'
+        '[.//div[contains(@class, "o-d-h") '
+        'and normalize-space()="Еще про поездку"]]'
+        '//div[contains(@class, "o-d-sh")]'
+    )
 
     def is_search_car_window_displayed(self):
-        order_window = self.wait.until(
-            EC.visibility_of_element_located(
-                self.ORDER_WINDOW
-            )
+        return self.is_displayed(
+            self.ORDER_WINDOW
         )
 
-        return order_window.is_displayed()
-
     def wait_for_search_state(self):
-        search_wait = WebDriverWait(
-            self.driver,
-            10,
+        return self.wait_for_text(
+            self.ORDER_HEADER,
+            "Поиск машины",
+            timeout=10,
             poll_frequency=0.1
         )
 
-        return search_wait.until(
-            lambda driver: (
-                "Поиск машины"
-                in driver.find_element(
-                    *self.ORDER_HEADER
-                ).text
-            )
-        )
-
     def get_order_header_text(self):
-        header = self.wait.until(
-            EC.visibility_of_element_located(
-                self.ORDER_HEADER
-            )
+        return self.get_text(
+            self.ORDER_HEADER
         )
-
-        return header.text
 
     def is_search_timer_displayed(self):
         header_text = self.get_order_header_text()
@@ -133,167 +129,95 @@ class TaxiSearchPage:
         )
 
     def is_cancel_button_displayed(self):
-        cancel_button = self.wait.until(
-            EC.visibility_of_element_located(
-                self.CANCEL_BUTTON_TEXT
-            )
+        return self.is_displayed(
+            self.CANCEL_BUTTON_TEXT
         )
-
-        return cancel_button.is_displayed()
 
     def is_details_button_displayed(self):
-        details_button = self.wait.until(
-            EC.visibility_of_element_located(
-                self.DETAILS_BUTTON_TEXT
-            )
+        return self.is_displayed(
+            self.DETAILS_BUTTON_TEXT
         )
-
-        return details_button.is_displayed()
 
     def wait_for_completed_order(self):
-        completed_order_wait = WebDriverWait(
-            self.driver,
-            60
-        )
-
-        return completed_order_wait.until(
-            lambda driver: (
-                "приедет"
-                in driver.find_element(
-                    *self.ORDER_HEADER_TITLE
-                ).text
-            )
+        return self.wait_for_text(
+            self.ORDER_HEADER_TITLE,
+            "приедет",
+            timeout=60
         )
 
     def get_completed_order_title(self):
-        title = self.wait.until(
-            EC.visibility_of_element_located(
-                self.ORDER_HEADER_TITLE
-            )
+        return self.get_text(
+            self.ORDER_HEADER_TITLE
         )
-
-        return title.text
 
     def is_car_number_displayed(self):
-        car_number = self.wait.until(
-            EC.visibility_of_element_located(
-                self.CAR_NUMBER
-            )
+        car_number = self.get_text(
+            self.CAR_NUMBER
         )
 
-        return (
-            car_number.is_displayed()
-            and car_number.text.strip() != ""
-        )
+        return car_number.strip() != ""
 
     def is_car_image_displayed(self):
-        car_image = self.wait.until(
-            EC.visibility_of_element_located(
-                self.CAR_IMAGE
-            )
+        return self.is_displayed(
+            self.CAR_IMAGE
         )
-
-        return car_image.is_displayed()
 
     def is_driver_name_displayed(self):
-        driver_name = self.wait.until(
-            EC.visibility_of_element_located(
-                self.DRIVER_NAME
-            )
+        driver_name = self.get_text(
+            self.DRIVER_NAME
         )
 
-        return (
-            driver_name.is_displayed()
-            and driver_name.text.strip() != ""
-        )
+        return driver_name.strip() != ""
 
     def is_driver_photo_displayed(self):
-        driver_photo = self.wait.until(
-            EC.visibility_of_element_located(
-                self.DRIVER_PHOTO
-            )
+        return self.is_displayed(
+            self.DRIVER_PHOTO
         )
-
-        return driver_photo.is_displayed()
 
     def is_driver_rating_displayed(self):
-        rating = self.wait.until(
-            EC.visibility_of_element_located(
-                self.DRIVER_RATING
-            )
+        rating = self.get_text(
+            self.DRIVER_RATING
         )
 
-        return (
-            rating.is_displayed()
-            and rating.text.strip() != ""
-        )
+        return rating.strip() != ""
 
     def click_details_button(self):
-        details_button = self.wait.until(
-            EC.element_to_be_clickable(
-                self.DETAILS_BUTTON
-            )
+        self.click(
+            self.DETAILS_BUTTON
         )
 
-        details_button.click()
-
-        self.wait.until(
-            EC.visibility_of_element_located(
-                self.ORDER_DETAILS
-            )
+        self.wait_for_visible(
+            self.ORDER_DETAILS
         )
 
     def get_order_detail_value(self, label):
-        detail_value_locator = (
-            By.XPATH,
-            '//div[contains(@class, "order-details-row")]'
-            '[.//div[contains(@class, "o-d-sh") '
-            f'and normalize-space()="{label}"]]'
-            '//div[contains(@class, "o-d-h")]'
+        detail_value_locator = self.format_locator(
+            self.ORDER_DETAIL_VALUE_TEMPLATE,
+            label=label
         )
 
-        detail_value = self.wait.until(
-            EC.visibility_of_element_located(
-                detail_value_locator
-            )
+        return self.get_text(
+            detail_value_locator
         )
-
-        return detail_value.text
 
     def get_order_price(self):
-        price_locator = (
-            By.XPATH,
-            '//div[contains(@class, "order-details-row")]'
-            '[.//div[contains(@class, "o-d-h") '
-            'and normalize-space()="Еще про поездку"]]'
-            '//div[contains(@class, "o-d-sh")]'
-        )
-
-        price = self.wait.until(
-            EC.visibility_of_element_located(
-                price_locator
-            )
+        price_text = self.get_text(
+            self.ORDER_PRICE
         )
 
         digits = re.findall(
             r"\d+",
-            price.text
+            price_text
         )
 
         return "".join(digits)
 
     def click_cancel_button(self):
-        cancel_button = self.wait.until(
-            EC.element_to_be_clickable(
-                self.CANCEL_BUTTON
-            )
+        self.click(
+            self.CANCEL_BUTTON
         )
 
-        cancel_button.click()
-
     def is_order_window_closed(self):
-        return self.wait.until(
-            EC.invisibility_of_element_located(
-                self.ORDER_WINDOW
-            )
+        return self.wait_for_invisible(
+            self.ORDER_WINDOW
         )
